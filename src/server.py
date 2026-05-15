@@ -188,9 +188,10 @@ def boltzgen_design(
               binding_types:           # ⚠️ REQUIRED for epitope-targeted design; omitting = random binding site
                 - chain:
                     id: A
-                    binding: RES1,RES2,RES3      # hotspot residue numbers from L1 hotspots.json
-                                                  # use auth_seq_id (RCSB page numbering, NOT label_seq_id)
-                                                  # verify via _atom_site.auth_seq_id in the CIF file
+                    binding: RES1,RES2,RES3      # hotspot residue numbers — SEQUENTIAL 1-based from chain start
+                                                  # ⚠️ NOT auth_seq_id: if PDB chain A starts at residue 103,
+                                                  # auth_seq_id 298 → sequential 196 (298-103+1)
+                                                  # BoltzGen renumbers all chains from 1 internally; output CIF also uses 1-based
 
     All referenced .cif files must be provided via additional_file_paths as ABSOLUTE paths.
 
@@ -202,7 +203,7 @@ def boltzgen_design(
             "peptide-anything"       short peptide binder
             "protein-small_molecule" protein binding a small molecule
             "nanobody-anything"      nanobody-format binder
-        num_designs: Number of designs to generate (default 10; use 5-20 for screening).
+        num_designs: Number of designs to generate (default 10; max 500; use 5-20 for screening, 100-125 for production).
         run_name: Sub-folder name inside output_dir (default: timestamp).
         additional_file_paths: List of ABSOLUTE local paths to files referenced in
             the YAML (e.g. target .cif files). Files are read and uploaded to Modal.
@@ -236,9 +237,9 @@ def boltzgen_design(
         if gpu is not None and gpu not in {"L40S", "A100", "H100"}:
             raise SchemaError("INVALID_PARAM",
                                f"gpu must be 'L40S'|'A100'|'H100', got {gpu!r}")
-        if num_designs < 1 or num_designs > 100:
+        if num_designs < 1 or num_designs > 500:
             raise SchemaError("INVALID_PARAM",
-                               f"num_designs must be 1-100, got {num_designs}")
+                               f"num_designs must be 1-500, got {num_designs}")
     except SchemaError as e:
         return e.as_response()
 
